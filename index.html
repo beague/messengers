@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Messenger</title>
+
+<style>
+:root {
+    --bg: #f4f4f5;
+    --panel: #ffffff;
+    --primary: #2563eb;
+    --me: #2563eb;
+    --other: #e5e7eb;
+    --text-dark: #111827;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+}
+
+.app {
+    width: 100%;
+    max-width: 480px;
+    background: var(--panel);
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid #ddd;
+    border-right: 1px solid #ddd;
+}
+
+/* HEADER */
+.header {
+    padding: 14px;
+    font-size: 1.2rem;
+    font-weight: 600;
+    text-align: center;
+    border-bottom: 1px solid #ddd;
+}
+
+/* LOGIN */
+.login {
+    padding: 12px;
+    border-bottom: 1px solid #ddd;
+}
+
+.login input, .login button {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 8px;
+    font-size: 16px;
+}
+
+/* USERS */
+.users {
+    padding: 10px;
+    border-bottom: 1px solid #ddd;
+}
+
+select {
+    width: 100%;
+    padding: 12px;
+    font-size: 16px;
+}
+
+/* CHAT */
+.chat {
+    flex: 1;
+    padding: 10px;
+    overflow-y: auto;
+    background: #f9fafb;
+}
+
+/* BUBBLES */
+.bubble {
+    max-width: 75%;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    border-radius: 18px;
+    font-size: 15px;
+    line-height: 1.3;
+    word-wrap: break-word;
+}
+
+.me {
+    background: var(--me);
+    color: white;
+    margin-left: auto;
+    border-bottom-right-radius: 6px;
+}
+
+.other {
+    background: var(--other);
+    color: var(--text-dark);
+    margin-right: auto;
+    border-bottom-left-radius: 6px;
+}
+
+/* INPUT */
+.input-bar {
+    display: flex;
+    padding: 10px;
+    border-top: 1px solid #ddd;
+    gap: 8px;
+}
+
+.input-bar input {
+    flex: 1;
+    padding: 12px;
+    border-radius: 20px;
+    border: 1px solid #ccc;
+    font-size: 16px;
+}
+
+.input-bar button {
+    padding: 0 18px;
+    border-radius: 20px;
+    background: var(--primary);
+    color: white;
+    font-size: 18px;
+    border: none;
+    cursor: pointer;
+}
+
+@media (max-width: 480px) {
+    .app {
+        border: none;
+    }
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+    <div class="header">💬 Messenger</div>
+
+    <div class="login">
+        <input id="username" placeholder="Ton pseudo">
+        <button onclick="register()">Se connecter</button>
+    </div>
+
+    <div class="users">
+        <select id="users"></select>
+    </div>
+
+    <div id="messages" class="chat"></div>
+
+    <div class="input-bar">
+        <input id="text" placeholder="Message">
+        <button onclick="send()">➤</button>
+    </div>
+
+</div>
+
+<script>
+const API = "";
+
+let me = "";
+let currentUser = "";
+
+function register() {
+    me = document.getElementById("username").value;
+    if (!me) return;
+
+    fetch(API + "/register", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({username: me})
+    }).then(loadUsers);
+}
+
+function loadUsers() {
+    fetch(API + "/users")
+        .then(r => r.json())
+        .then(data => {
+            let select = document.getElementById("users");
+            select.innerHTML = "";
+            data.filter(u => u !== me).forEach(u => {
+                let opt = document.createElement("option");
+                opt.value = u;
+                opt.text = u;
+                select.appendChild(opt);
+            });
+            currentUser = select.value;
+        });
+}
+
+function send() {
+    if (!me || !currentUser) return;
+
+    fetch(API + "/send", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            from_user: me,
+            to_user: currentUser,
+            text: document.getElementById("text").value
+        })
+    });
+
+    document.getElementById("text").value = "";
+}
+
+function loadMessages() {
+    if (!me || !currentUser) return;
+
+    fetch(`${API}/messages/${me}/${currentUser}`)
+        .then(r => r.json())
+        .then(data => {
+            let box = document.getElementById("messages");
+            box.innerHTML = "";
+            data.forEach(m => {
+                let div = document.createElement("div");
+                div.className = "bubble " + (m.from_user === me ? "me" : "other");
+                div.textContent = m.text;
+                box.appendChild(div);
+            });
+            box.scrollTop = box.scrollHeight;
+        });
+}
+
+setInterval(loadUsers, 3000);
+setInterval(loadMessages, 1000);
+</script>
+</body>
+</html>
